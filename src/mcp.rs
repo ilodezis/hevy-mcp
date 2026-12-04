@@ -25,8 +25,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use chrono::DateTime;
-use chrono_tz::Tz;
+use jiff::{Timestamp, tz::TimeZone};
 use rmcp::{
     ErrorData as McpError, RoleServer, ServerHandler,
     model::{
@@ -73,12 +72,12 @@ struct McpCaches {
 #[derive(Clone)]
 pub struct HevyMcp {
     hevy: Arc<HevyClient>,
-    tz: Tz,
+    tz: TimeZone,
     caches: Arc<McpCaches>,
 }
 
 impl HevyMcp {
-    pub fn new(hevy: Arc<HevyClient>, tz: Tz) -> Self {
+    pub fn new(hevy: Arc<HevyClient>, tz: TimeZone) -> Self {
         Self {
             hevy,
             tz,
@@ -840,15 +839,15 @@ fn normalize_iso_timestamp(ts: &str) -> String {
     cleaned
 }
 
-fn to_local(utc_iso: &str, tz: Tz) -> Option<String> {
-    let dt = DateTime::parse_from_rfc3339(utc_iso.trim()).ok()?;
-    Some(dt.with_timezone(&tz).format("%Y-%m-%dT%H:%M:%S%:z").to_string())
+fn to_local(utc_iso: &str, tz: &TimeZone) -> Option<String> {
+    let ts: Timestamp = utc_iso.trim().parse().ok()?;
+    Some(ts.to_zoned_datetime(tz.clone()).strftime("%Y-%m-%dT%H:%M:%S%:z").to_string())
 }
 
 fn calc_duration_min(s: &str, e: &str) -> Option<i64> {
-    let start = DateTime::parse_from_rfc3339(s.trim()).ok()?;
-    let end = DateTime::parse_from_rfc3339(e.trim()).ok()?;
-    let mins = end.signed_duration_since(start).num_minutes();
+    let start: Timestamp = s.trim().parse().ok()?;
+    let end: Timestamp = e.trim().parse().ok()?;
+    let mins = end.duration_since(start).as_mins();
     (mins >= 0).then_some(mins)
 }
 
@@ -859,7 +858,7 @@ impl HevyMcp {
                 if let Some(w_map) = w.as_object_mut() {
                     if let Some(s) = w_map.get("start_time").and_then(Value::as_str) {
                         let norm = normalize_iso_timestamp(s);
-                        if let Some(loc) = to_local(&norm, self.tz) {
+                        if let Some(loc) = to_local(&norm, &self.tz) {
                             w_map.insert("start_time_local".to_string(), json!(loc));
                         }
                         w_map.insert("start_time".to_string(), json!(norm));
@@ -871,7 +870,7 @@ impl HevyMcp {
             } else {
                 if let Some(s) = map.get("start_time").and_then(Value::as_str) {
                     let norm = normalize_iso_timestamp(s);
-                    if let Some(loc) = to_local(&norm, self.tz) {
+                    if let Some(loc) = to_local(&norm, &self.tz) {
                         map.insert("start_time_local".to_string(), json!(loc));
                     }
                     map.insert("start_time".to_string(), json!(norm));
@@ -893,7 +892,7 @@ impl HevyMcp {
                 if let Some(map) = w.as_object_mut() {
                     if let Some(s) = map.get("start_time").and_then(Value::as_str) {
                         let norm = normalize_iso_timestamp(s);
-                        if let Some(loc) = to_local(&norm, self.tz) {
+                        if let Some(loc) = to_local(&norm, &self.tz) {
                             map.insert("start_time_local".to_string(), json!(loc));
                         }
                         map.insert("start_time".to_string(), json!(norm));
@@ -937,7 +936,7 @@ impl HevyMcp {
             let end_raw = w.get("end_time").and_then(Value::as_str).unwrap_or_default();
             let start_norm = normalize_iso_timestamp(start_raw);
             let end_norm = normalize_iso_timestamp(end_raw);
-            let start_loc = to_local(&start_norm, self.tz);
+            let start_loc = to_local(&start_norm, &self.tz);
             let duration = calc_duration_min(&start_norm, &end_norm);
 
             let mut sum_item = json!({
@@ -978,7 +977,7 @@ impl HevyMcp {
                 let e_raw = item.get("workout_end_time").and_then(Value::as_str).unwrap_or_default();
                 let s_norm = normalize_iso_timestamp(s_raw);
                 let e_norm = normalize_iso_timestamp(e_raw);
-                let s_loc = to_local(&s_norm, self.tz);
+                let s_loc = to_local(&s_norm, &self.tz);
                 let mut w_obj = json!({
                     "workout_id": w_id,
                     "title": item.get("workout_title").cloned().unwrap_or(Value::Null),
@@ -1103,20 +1102,21 @@ mod tests {
 
     #[test]
     fn to_local_uses_configured_timezone_and_dst() {
+        let chisinau = TimeZone::get("Europe/Chisinau").unwrap();
         assert_eq!(
-            to_local("2026-08-04T13:33:10Z", Tz::UTC).as_deref(),
+            to_local("2026-08-04T13:33:10Z", &TimeZone::UTC).as_deref(),
             Some("2026-08-04T13:33:10+00:00")
         );
         // Europe/Chisinau: +03:00 in August (EEST), +02:00 in January (EET)
         assert_eq!(
-            to_local("2026-08-04T13:33:10Z", chrono_tz::Europe::Chisinau).as_deref(),
+            to_local("2026-08-04T13:33:10Z", &chisinau).as_deref(),
             Some("2026-08-04T16:33:10+03:00")
         );
         assert_eq!(
-            to_local("2026-01-15T13:33:10Z", chrono_tz::Europe::Chisinau).as_deref(),
+            to_local("2026-01-15T13:33:10Z", &chisinau).as_deref(),
             Some("2026-01-15T15:33:10+02:00")
         );
-        assert_eq!(to_local("not-a-timestamp", Tz::UTC), None);
+        assert_eq!(to_local("not-a-timestamp", &TimeZone::UTC), None);
     }
 
     #[test]

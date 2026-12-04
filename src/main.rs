@@ -76,7 +76,7 @@ async fn serve(cfg: Config, bind: SocketAddr) {
         // would require new configuration not present in existing deployments.
         .disable_allowed_hosts()
         .with_cancellation_token(shutdown.child_token());
-    let mcp_handler = HevyMcp::new(hevy.clone(), cfg.timezone);
+    let mcp_handler = HevyMcp::new(hevy.clone(), cfg.timezone.clone());
     let mcp = StreamableHttpService::new(
         {
             let handler = mcp_handler.clone();

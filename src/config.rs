@@ -8,6 +8,8 @@
 
 use std::{collections::HashMap, env, fs, path::Path};
 
+use jiff::tz::TimeZone;
+
 pub const DEFAULT_REDIRECT_URI: &str = "https://claude.ai/api/mcp/auth_callback";
 pub const DEFAULT_HEVY_BASE_URL: &str = "https://api.hevyapp.com";
 
@@ -28,7 +30,7 @@ pub struct Config {
     /// Optional static Bearer token for MCP clients that cannot run the OAuth flow.
     pub agent_token: Option<String>,
     /// IANA timezone used for `start_time_local` (defaults to `UTC`).
-    pub timezone: chrono_tz::Tz,
+    pub timezone: TimeZone,
     /// Optional explicit public origin (e.g. `https://mcp.example.com`), overriding `Host`/`X-Forwarded-Proto`.
     pub public_url: Option<String>,
 }
@@ -50,13 +52,12 @@ fn parse_agent_token(raw: &str) -> Result<Option<String>, String> {
     Ok(Some(raw.to_string()))
 }
 
-fn parse_timezone(raw: &str) -> Result<chrono_tz::Tz, String> {
+fn parse_timezone(raw: &str) -> Result<TimeZone, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Ok(chrono_tz::Tz::UTC);
+        return Ok(TimeZone::UTC);
     }
-    trimmed
-        .parse::<chrono_tz::Tz>()
+    TimeZone::get(trimmed)
         .map_err(|_| format!("TIMEZONE '{trimmed}' is not a valid IANA timezone name"))
 }
 
@@ -445,9 +446,10 @@ mod tests {
 
     #[test]
     fn timezone_defaults_to_utc_and_validates_iana() {
-        assert_eq!(parse_timezone(""), Ok(chrono_tz::Tz::UTC));
-        assert_eq!(parse_timezone("  "), Ok(chrono_tz::Tz::UTC));
-        assert_eq!(parse_timezone("Europe/Chisinau"), Ok(chrono_tz::Europe::Chisinau));
+        let name = |raw: &str| parse_timezone(raw).map(|tz| tz.iana_name().map(str::to_owned));
+        assert_eq!(name(""), Ok(Some("UTC".into())));
+        assert_eq!(name("  "), Ok(Some("UTC".into())));
+        assert_eq!(name("Europe/Chisinau"), Ok(Some("Europe/Chisinau".into())));
         assert!(parse_timezone("Mars/Olympus").is_err());
     }
 
