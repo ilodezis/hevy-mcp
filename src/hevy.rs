@@ -64,8 +64,8 @@ impl HevyClient {
         tcp.set_connect_timeout(Some(TIMEOUT));
         tcp.enforce_http(false);
         let https = hyper_rustls::HttpsConnectorBuilder::new()
-            .with_provider_and_webpki_roots(rustls::crypto::ring::default_provider())
-            .expect("ring provider supports the default TLS versions")
+            .with_provider_and_webpki_roots(rustls::crypto::aws_lc_rs::default_provider())
+            .expect("aws-lc-rs provider supports the default TLS versions")
             .https_or_http()
             .enable_http1()
             .wrap_connector(tcp);

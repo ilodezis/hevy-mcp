@@ -16,7 +16,7 @@ use base64::{
     Engine,
     engine::{GeneralPurpose, GeneralPurposeConfig, DecodePaddingMode, general_purpose::URL_SAFE_NO_PAD},
 };
-use ring::{digest, hmac};
+use aws_lc_rs::{digest, hmac};
 use serde_json::Value;
 
 /// Decoder that, like Python's `urlsafe_b64decode` after itsdangerous re-pads,

@@ -22,13 +22,13 @@ httpdate = "1.0"
 # image needs no CA bundle and nothing parses one at startup.
 hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1.21", features = ["client-legacy", "http1", "tokio"] }
-hyper-rustls = { version = "0.27.10", default-features = false, features = ["http1", "ring", "tls12", "webpki-tokio"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+hyper-rustls = { version = "0.27.10", default-features = false, features = ["http1", "aws-lc-rs", "tls12", "webpki-tokio"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 http-body-util = "0.1.5"
 bytes = "1"
 
 # Crypto: itsdangerous-compatible HMAC-SHA1 tokens, PKCE SHA-256, CSPRNG.
-ring = "0.17.14"
+aws-lc-rs = "1.19.0"
 base64 = "0.23"
 miniz_oxide = "0.9"
 

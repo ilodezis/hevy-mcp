@@ -32,7 +32,7 @@ use hyper_util::{
     client::legacy::{Client, connect::HttpConnector},
     rt::TokioExecutor,
 };
-use ring::digest;
+use aws_lc_rs::digest;
 use serde_json::{Value, json};
 
 // The token and cookie format is part of the contract (existing Claude

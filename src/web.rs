@@ -22,7 +22,7 @@ use axum::{
     response::Response,
 };
 use base64::{Engine, engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD}};
-use ring::{digest, rand::{SecureRandom, SystemRandom}};
+use aws_lc_rs::{digest, rand::{SecureRandom, SystemRandom}};
 use rmcp::transport::streamable_http_server::{StreamableHttpService, session::local::LocalSessionManager};
 use serde_json::{Map, Value, json};
 
